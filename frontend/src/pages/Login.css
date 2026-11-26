@@ -1,0 +1,87 @@
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.login-brand {
+  background: linear-gradient(160deg, var(--navy), var(--navy-2));
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px;
+  gap: 12px;
+}
+.brand-logo { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 24px; }
+.login-brand h1 { font-size: 34px; margin: 0; line-height: 1.2; }
+.login-brand p { color: #c9cae6; max-width: 360px; margin: 0; }
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 8px 30px rgba(27, 27, 58, 0.08);
+}
+.login-card h2 { margin: 0; }
+.login-card label { font-size: 13px; font-weight: 600; margin-top: 10px; }
+.login-card input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+.login-card input:focus { outline: 2px solid var(--navy-2); border-color: transparent; }
+
+.password-row { display: flex; gap: 8px; }
+.password-row input { flex: 1; }
+
+.ghost {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--muted);
+}
+
+.error-box {
+  background: #fdecec;
+  color: var(--danger);
+  border: 1px solid #f5c2c2;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.primary {
+  margin-top: 16px;
+  background: var(--navy);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px;
+  font-weight: 600;
+}
+.primary:disabled { opacity: 0.6; cursor: default; }
+
+@media (max-width: 800px) {
+  .login-page { grid-template-columns: 1fr; }
+  .login-brand { padding: 28px; }
+  .login-brand h1 { font-size: 24px; }
+}

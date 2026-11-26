@@ -1,0 +1,23 @@
+:root {
+  --navy: #1b1b3a;
+  --navy-2: #2a2a55;
+  --bg: #f4f5f9;
+  --card: #ffffff;
+  --border: #e3e5ee;
+  --text: #1c1c2b;
+  --muted: #6b6f85;
+  --danger: #c62828;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+button { font: inherit; cursor: pointer; }
+
+.muted { color: var(--muted); }

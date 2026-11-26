@@ -1,46 +1,28 @@
-import { useState } from 'react';
-import Dashboard from './Dashboard';
-import AddStudent from './AddStudent';
-import StudentProfile from './StudentProfile';
-import './App.css';
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Login from "./pages/Login";
+import AdminHome from "./pages/AdminHome";
+import StudentHome from "./pages/StudentHome";
 
-function App() {
-  // Tracks which page is currently active
-  const [activePage, setActivePage] = useState('dashboard');
-
+export default function App() {
   return (
-    <div className="dashboard-wrapper">
-      
-      {/* === Left Sidebar (Fixed) === */}
-      <div className="sidebar">
-        <div className="logo">
-          <h2>📖 Edu-Portal</h2>
-        </div>
-        <ul className="menu">
-          <li 
-            className={activePage === 'dashboard' ? 'active' : ''} 
-            onClick={() => setActivePage('dashboard')}
-          >
-            🎛️ Dashboard
-          </li>
-          <li 
-            className={activePage === 'addStudent' ? 'active' : ''} 
-            onClick={() => setActivePage('addStudent')}
-          >
-            👤+ Add Student
-          </li>
-        </ul>
-      </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<Login />} />
 
-      {/* === Right Main Content (Dynamic) === */}
-      <div className="main-content">
-        {activePage === 'dashboard' && <Dashboard setActivePage={setActivePage} />}
-        {activePage === 'addStudent' && <AddStudent />}
-        {activePage === 'studentProfile' && <StudentProfile setActivePage={setActivePage} />}
-      </div>
+          <Route element={<ProtectedRoute role="Admin" />}>
+            <Route path="/admin" element={<AdminHome />} />
+          </Route>
 
-    </div>
+          <Route element={<ProtectedRoute role="Student" />}>
+            <Route path="/me" element={<StudentHome />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
-
-export default App;
