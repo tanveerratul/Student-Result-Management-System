@@ -498,3 +498,38 @@
 .section-title { display: flex; align-items: center; gap: 8px; }
 .back-btn { display: inline-flex; align-items: center; gap: 6px; }
 .actions-cell { white-space: nowrap; }
+
+/* ===== Logo link and notification bell ===== */
+.logo-link { color: #fff; text-decoration: none; display: block; }
+
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.bell-wrap { position: relative; }
+.bell-btn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid #e2e8f0; color: #1e223c;
+}
+.bell-btn:hover { background: #eef0f6; }
+.bell-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px;
+  padding: 0 5px; border-radius: 9px; background: #c62828; color: #fff;
+  font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.bell-menu {
+  position: absolute; right: 0; top: 48px; width: 340px; max-height: 420px; overflow-y: auto;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(27, 27, 58, 0.15); z-index: 1000;
+}
+.bell-menu-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; border-bottom: 1px solid #eef0f6; font-weight: 700;
+}
+.bell-link { background: none; border: 0; color: #3b82f6; font-size: 13px; }
+.bell-item {
+  display: block; width: 100%; text-align: left; background: #fff;
+  border: 0; border-bottom: 1px solid #f1f2f7; padding: 12px 14px;
+}
+.bell-item.unread { background: #eef4ff; }
+.bell-item p { margin: 0 0 4px; font-size: 14px; color: #1c1c2b; }
+.bell-item small { color: #6b6f85; }
+.bell-empty { padding: 24px; text-align: center; color: #777; font-size: 14px; }

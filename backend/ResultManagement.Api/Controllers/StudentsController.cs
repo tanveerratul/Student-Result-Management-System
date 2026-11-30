@@ -139,10 +139,11 @@ public class StudentsController : ControllerBase
         return NoContent();
     }
 
-        [HttpPut("{id:int}/results")]
+       [HttpPut("{id:int}/results")]
     public async Task<IActionResult> SaveResults(int id, SaveResultsRequest request)
     {
         var student = await _db.Students
+            .Include(s => s.Enrollments).ThenInclude(e => e.Course)
             .Include(s => s.Enrollments).ThenInclude(e => e.Result)
             .FirstOrDefaultAsync(s => s.Id == id);
 
@@ -152,6 +153,8 @@ public class StudentsController : ControllerBase
         var enrolledIds = student.Enrollments.Select(e => e.CourseId).ToHashSet();
         if (request.Results.Any(r => !enrolledIds.Contains(r.CourseId)))
             return BadRequest(new { message = "The student is not enrolled in one or more of these courses." });
+
+        var changedCourses = new List<string>();
 
         foreach (var entry in request.Results)
         {
@@ -165,7 +168,6 @@ public class StudentsController : ControllerBase
                 continue;
             }
 
-            // The server decides the grade, never the client
             var graded = GradeCalculator.Calculate(entry.Marks.Value);
 
             if (enrollment.Result is null)
@@ -176,16 +178,33 @@ public class StudentsController : ControllerBase
                     Grade = graded.Grade,
                     GradePoint = graded.GradePoint
                 };
+                changedCourses.Add(enrollment.Course.CourseCode);
             }
-            else
+            else if (enrollment.Result.Marks != entry.Marks.Value)
             {
                 enrollment.Result.Marks = entry.Marks.Value;
                 enrollment.Result.Grade = graded.Grade;
                 enrollment.Result.GradePoint = graded.GradePoint;
+                changedCourses.Add(enrollment.Course.CourseCode);
             }
+            // Same marks as before: nothing changed, so no notification
         }
 
-        await _db.SaveChangesAsync();   // all marks are saved together, or none
+        if (changedCourses.Count > 0)
+        {
+            var codes = changedCourses.Distinct().OrderBy(c => c).ToList();
+            var list = string.Join(", ", codes);
+
+            _db.Notifications.Add(new Notification
+            {
+                UserId = student.UserId,
+                Message = codes.Count == 1
+                    ? $"Your result for {list} has been updated."
+                    : $"Your results for {list} have been updated."
+            });
+        }
+
+        await _db.SaveChangesAsync();   // marks and notification are saved together
         return NoContent();
     }
 

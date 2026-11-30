@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { BookPlus, GraduationCap, LayoutDashboard, Library, UserPlus } from "lucide-react";
 
 export default function AdminLayout() {
@@ -8,7 +8,9 @@ export default function AdminLayout() {
     <div className="dashboard-wrapper">
       <div className="sidebar">
         <div className="logo">
-          <h2><GraduationCap size={26} /> Edu-Portal</h2>
+          <Link to="/admin" className="logo-link" title="Go to dashboard">
+            <h2><GraduationCap size={26} /> Edu-Portal</h2>
+          </Link>
         </div>
         <ul className="menu">
           <li>

@@ -7,7 +7,6 @@ const GEOJSON_URL =
 
 const BASE = { fillColor: "#1e223c", weight: 1, opacity: 1, color: "white", fillOpacity: 0.85 };
 const HOVER = { fillColor: "#267edc", weight: 1, opacity: 1, color: "white", fillOpacity: 1 };
-const UNMATCHED = { fillColor: "#b8bdd0", weight: 1, opacity: 1, color: "white", fillOpacity: 0.7 };
 
 const norm = (text) => String(text).toLowerCase().replace(/[^a-z]/g, "");
 
@@ -38,8 +37,8 @@ const DISTRICT_TO_DIVISION = Object.fromEntries(
   Object.entries(DISTRICTS).flatMap(([division, list]) => list.map((d) => [d, division]))
 );
 
-const DIVISION_KEYS = ["NAME_1", "ADM1_EN", "division", "Division", "DIVISION", "division_name", "divisionName", "Div_Name", "name_1", "name", "NAME"];
-const DISTRICT_KEYS = ["NAME_2", "ADM2_EN", "district", "District", "DISTRICT", "district_name", "districtName", "Dist_Name", "name_2"];
+const DIVISION_KEYS = ["division_name", "NAME_1", "ADM1_EN", "division", "Division", "DIVISION", "divisionName", "Div_Name", "name_1"];
+const DISTRICT_KEYS = ["district_name", "NAME_2", "ADM2_EN", "district", "District", "DISTRICT", "districtName", "Dist_Name", "name_2"];
 
 function divisionOf(feature) {
   const props = feature.properties ?? {};
@@ -56,6 +55,24 @@ function divisionOf(feature) {
     if (division) return division;
   }
   return null;
+}
+
+// A simple "centre" of a shape: the average of all its coordinate points
+function center(feature) {
+  let sumLng = 0;
+  let sumLat = 0;
+  let count = 0;
+  const walk = (c) => {
+    if (typeof c[0] === "number") {
+      sumLng += c[0];
+      sumLat += c[1];
+      count += 1;
+    } else {
+      c.forEach(walk);
+    }
+  };
+  walk(feature.geometry?.coordinates ?? []);
+  return count ? [sumLng / count, sumLat / count] : null;
 }
 
 export default function BangladeshMap({ counts }) {
@@ -82,19 +99,48 @@ export default function BangladeshMap({ counts }) {
   // Group the many small shapes into 8 divisions, once
   const parts = useMemo(() => {
     if (!geo) return null;
+
     const groups = {};
     const unmatched = [];
+    const anchors = []; // shapes that know their division, with their centre
+
     for (const feature of geo.features ?? []) {
       const division = divisionOf(feature);
-      if (division) (groups[division] ??= []).push(feature);
-      else unmatched.push(feature);
+      if (division) {
+        (groups[division] ??= []).push(feature);
+        const c = center(feature);
+        if (c) anchors.push({ division, c });
+      } else {
+        unmatched.push(feature);
+      }
     }
-    const collection = (features) => ({ type: "FeatureCollection", features });
+
+    // A shape with no division data joins the division of its nearest neighbour
+    let leftover = 0;
+    for (const feature of unmatched) {
+      const c = center(feature);
+      let best = null;
+      let bestDistance = Infinity;
+      if (c) {
+        for (const a of anchors) {
+          const d = (a.c[0] - c[0]) ** 2 + (a.c[1] - c[1]) ** 2;
+          if (d < bestDistance) {
+            bestDistance = d;
+            best = a.division;
+          }
+        }
+      }
+      if (best) (groups[best] ??= []).push(feature);
+      else leftover += 1;
+    }
+
     return {
-      divisions: Object.entries(groups).map(([name, features]) => ({ name, data: collection(features) })),
-      unmatched: collection(unmatched),
-      unmatchedCount: unmatched.length,
-      sample: unmatched[0]?.properties ?? null,
+      divisions: Object.entries(groups).map(([name, features]) => ({
+        name,
+        data: { type: "FeatureCollection", features },
+      })),
+      placed: unmatched.length - leftover,
+      leftover,
     };
   }, [geo]);
 
@@ -127,9 +173,6 @@ export default function BangladeshMap({ counts }) {
             preferCanvas
             style={{ height: "100%", width: "100%" }}
           >
-            {parts.unmatchedCount > 0 && (
-              <GeoJSON key="unmatched" data={parts.unmatched} style={UNMATCHED} interactive={false} />
-            )}
             {parts.divisions.map(({ name, data }) => (
               <GeoJSON
                 key={name}
@@ -146,10 +189,14 @@ export default function BangladeshMap({ counts }) {
         )}
       </div>
 
-      {parts && parts.unmatchedCount > 0 && (
-        <p className="alert-error" style={{ marginTop: 12 }}>
-          {parts.unmatchedCount} map shapes could not be matched to a division (shown in grey).
-          Please send me this line: {JSON.stringify(parts.sample).slice(0, 400)}
+      {parts && parts.placed > 0 && (
+        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+          {parts.placed} small areas without division data were placed in the nearest division.
+        </p>
+      )}
+      {parts && parts.leftover > 0 && (
+        <p className="alert-error" style={{ marginTop: 8 }}>
+          {parts.leftover} map shapes could not be placed in any division.
         </p>
       )}
 

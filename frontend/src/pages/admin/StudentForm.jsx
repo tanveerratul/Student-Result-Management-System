@@ -44,7 +44,7 @@ export default function StudentForm() {
           setRows(summary.data.courses.map((c) => ({
             key: crypto.randomUUID(),
             courseId: String(c.courseId),
-            marks: c.marks ?? "",
+            marks: c.marks === null ? "" : String(c.marks),
           })));
         } else {
           setRows([newRow()]);
@@ -61,6 +61,13 @@ export default function StudentForm() {
   const setField = (name) => (e) => setForm({ ...form, [name]: e.target.value });
   const setRow = (key, patch) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const removeRow = (key) => setRows(rows.filter((r) => r.key !== key));
+
+  // Marks: digits and one decimal point only, at most 2 decimals, never above 100
+  function handleMarks(key, value) {
+    if (!/^(\d{1,3}(\.\d{0,2})?)?$/.test(value)) return;
+    if (value !== "" && Number(value) > 100) return;
+    setRow(key, { marks: value });
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -190,21 +197,23 @@ export default function StudentForm() {
               <div className="input-group">
                 <label>Marks (0-100)</label>
                 <input
-                  type="number" min="0" max="100" step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
                   value={row.marks}
-                  onChange={(e) => setRow(row.key, { marks: e.target.value })}
+                  onChange={(e) => handleMarks(row.key, e.target.value)}
                   placeholder="e.g. 82"
                 />
               </div>
-            <button type="button" className="delete-btn" onClick={() => removeRow(row.key)}>
+              <button type="button" className="delete-btn" title="Remove this row" onClick={() => removeRow(row.key)}>
                 <Trash2 size={18} />
-            </button>
+              </button>
             </div>
           );
         })}
 
         <button type="button" className="add-course-btn" onClick={() => setRows([...rows, newRow()])}>
-                   <Plus size={16} /> Add Another Course
+          <Plus size={16} /> Add Another Course
         </button>
       </div>
 

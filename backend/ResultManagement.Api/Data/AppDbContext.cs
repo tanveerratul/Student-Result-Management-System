@@ -12,6 +12,7 @@ public class AppDbContext : DbContext
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Result> Results => Set<Result>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
