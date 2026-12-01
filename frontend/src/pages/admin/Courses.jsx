@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import api from "../../api/client";
 import { errorText } from "../../api/errors";
+
+const PAGE_SIZE = 10;
 
 export default function Courses() {
   const navigate = useNavigate();
   const [courses, setCourses] = useState(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -31,18 +35,46 @@ export default function Courses() {
     }
   }
 
-  const totalCredit = (courses ?? []).reduce((sum, c) => sum + c.credit, 0);
+  // Filter by course code or title
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const all = courses ?? [];
+    if (!term) return all;
+    return all.filter(
+      (c) => c.courseCode.toLowerCase().includes(term) || c.title.toLowerCase().includes(term)
+    );
+  }, [courses, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const totalCredit = filtered.reduce((sum, c) => sum + c.credit, 0);
 
   return (
     <>
       <div className="topbar">
         <h2>Course List</h2>
+      </div>
+
+      {error && <div className="alert-error">{error}</div>}
+
+      <div className="action-bar">
+        <div className="search-box">
+          <Search size={16} />
+          <input
+            type="text"
+            placeholder="Search by course code or title..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
         <button className="add-btn" onClick={() => navigate("/admin/courses/new")}>
           <Plus size={16} /> Add Course
         </button>
       </div>
-
-      {error && <div className="alert-error">{error}</div>}
 
       <table className="student-table">
         <thead>
@@ -54,10 +86,14 @@ export default function Courses() {
           </tr>
         </thead>
         <tbody>
-          {courses && courses.length === 0 && (
-            <tr><td colSpan="4" className="empty-cell">No courses yet. Click "Add Course".</td></tr>
+          {courses && visible.length === 0 && (
+            <tr>
+              <td colSpan="4" className="empty-cell">
+                {courses.length === 0 ? 'No courses yet. Click "Add Course".' : "No courses match your search."}
+              </td>
+            </tr>
           )}
-          {(courses ?? []).map((c) => (
+          {visible.map((c) => (
             <tr key={c.id}>
               <td>{c.courseCode}</td>
               <td>{c.title}</td>
@@ -72,15 +108,21 @@ export default function Courses() {
               </td>
             </tr>
           ))}
-          {courses && courses.length > 0 && (
+          {filtered.length > 0 && (
             <tr className="total-row">
-              <td colSpan="2"><strong>{courses.length} courses</strong></td>
+              <td colSpan="2"><strong>{filtered.length} courses</strong></td>
               <td><strong>{totalCredit}</strong></td>
               <td></td>
             </tr>
           )}
         </tbody>
       </table>
+
+      <div className="pager">
+        <span className="muted">Page {currentPage} of {totalPages}</span>
+        <button disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+        <button disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+      </div>
     </>
   );
 }
