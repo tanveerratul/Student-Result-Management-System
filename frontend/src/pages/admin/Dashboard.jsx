@@ -5,6 +5,7 @@ import api from "../../api/client";
 import { errorText } from "../../api/errors";
 import { useAuth } from "../../context/AuthContext";
 import BangladeshMap from "../../components/BangladeshMap";
+import DivisionStudents from "../../components/DivisionStudents";
 
 const PAGE_SIZE = 10;
 
@@ -14,6 +15,7 @@ export default function Dashboard() {
 
   const [stats, setStats] = useState(null);
   const [divisions, setDivisions] = useState([]);
+  const [selectedDivision, setSelectedDivision] = useState(null);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -114,9 +116,23 @@ export default function Dashboard() {
           <MapPin size={20} /> Students Distribution
         </h3>
         <p style={{ fontSize: 12, color: "#555", marginBottom: 15 }}>
-          Hover over a division to see how many students are registered there
+          Hover over a division to see how many students live there, and click it to list them
         </p>
-        <BangladeshMap counts={counts} />
+
+        <BangladeshMap
+          counts={counts}
+          selected={selectedDivision}
+          onSelect={(name) => setSelectedDivision((current) => (current === name ? null : name))}
+        />
+
+        {selectedDivision && (
+          <DivisionStudents
+            key={selectedDivision}
+            division={selectedDivision}
+            refreshKey={stats?.totalStudents}
+            onClose={() => setSelectedDivision(null)}
+          />
+        )}
       </div>
 
       <div className="action-bar">

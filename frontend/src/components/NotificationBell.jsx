@@ -15,16 +15,33 @@ function timeAgo(iso) {
 export default function NotificationBell({ onNew }) {
   const [data, setData] = useState({ unreadCount: 0, items: [] });
   const [open, setOpen] = useState(false);
+  const [freshIds, setFreshIds] = useState([]);   // notifications that were new when the list opened
   const boxRef = useRef(null);
+  const openRef = useRef(false);                  // lets load() know whether the list is open
   const previousUnread = useRef(null);
 
   const load = useCallback(async () => {
     try {
       const res = await api.get("/api/notifications");
+
       // A higher unread count than before means something new arrived
       if (previousUnread.current !== null && res.data.unreadCount > previousUnread.current) {
         onNew?.();
       }
+
+      if (openRef.current && res.data.unreadCount > 0) {
+        // The list is open, so these are being seen right now: remember them, then mark them read
+        const ids = res.data.items.filter((n) => !n.isRead).map((n) => n.id);
+        setFreshIds((old) => [...new Set([...old, ...ids])]);
+        await api.post("/api/notifications/read-all");
+        previousUnread.current = 0;
+        setData({
+          unreadCount: 0,
+          items: res.data.items.map((n) => ({ ...n, isRead: true })),
+        });
+        return;
+      }
+
       previousUnread.current = res.data.unreadCount;
       setData(res.data);
     } catch {
@@ -42,34 +59,32 @@ export default function NotificationBell({ onNew }) {
   // Close the list when clicking anywhere else
   useEffect(() => {
     function onClick(e) {
-      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
+      if (boxRef.current && !boxRef.current.contains(e.target)) {
+        openRef.current = false;
+        setOpen(false);
+        setFreshIds([]);
+      }
     }
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, []);
 
-  async function markRead(n) {
-    if (n.isRead) return;
-    try {
-      await api.post(`/api/notifications/${n.id}/read`);
-    } catch {
-      // ignore: the list reloads below anyway
+  async function toggle() {
+    if (openRef.current) {
+      openRef.current = false;
+      setOpen(false);
+      setFreshIds([]);
+      return;
     }
-    load();
-  }
-
-  async function markAll() {
-    try {
-      await api.post("/api/notifications/read-all");
-    } catch {
-      // ignore: the list reloads below anyway
-    }
-    load();
+    // Opening the list: the load marks everything as read automatically
+    openRef.current = true;
+    setOpen(true);
+    await load();
   }
 
   return (
     <div className="bell-wrap" ref={boxRef}>
-      <button className="bell-btn" title="Notifications" onClick={() => setOpen((o) => !o)}>
+      <button className="bell-btn" title="Notifications" onClick={toggle}>
         <Bell size={20} />
         {data.unreadCount > 0 && (
           <span className="bell-badge">{data.unreadCount > 9 ? "9+" : data.unreadCount}</span>
@@ -80,22 +95,18 @@ export default function NotificationBell({ onNew }) {
         <div className="bell-menu">
           <div className="bell-menu-head">
             <span>Notifications</span>
-            {data.unreadCount > 0 && (
-              <button className="bell-link" onClick={markAll}>Mark all as read</button>
-            )}
           </div>
 
           {data.items.length === 0 && <div className="bell-empty">No notifications yet.</div>}
 
           {data.items.map((n) => (
-            <button
+            <div
               key={n.id}
-              className={`bell-item ${n.isRead ? "" : "unread"}`}
-              onClick={() => markRead(n)}
+              className={`bell-item ${n.isRead && !freshIds.includes(n.id) ? "" : "unread"}`}
             >
               <p>{n.message}</p>
               <small>{timeAgo(n.createdAtUtc)}</small>
-            </button>
+            </div>
           ))}
         </div>
       )}

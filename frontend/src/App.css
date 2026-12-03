@@ -533,3 +533,12 @@
 .bell-item p { margin: 0 0 4px; font-size: 14px; color: #1c1c2b; }
 .bell-item small { color: #6b6f85; }
 .bell-empty { padding: 24px; text-align: center; color: #777; font-size: 14px; }
+
+
+/* ===== Division student list ===== */
+.division-panel {
+  margin-top: 18px; padding: 16px; border: 1px solid #e2e8f0;
+  border-radius: 8px; background: #fafbfe;
+}
+.division-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.division-panel-head h4 { margin: 0; color: #1e223c; font-size: 16px; }

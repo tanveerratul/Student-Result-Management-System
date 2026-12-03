@@ -19,7 +19,7 @@ public class StudentsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<StudentListItemDto>>> GetAll(
-        string? search, int page = 1, int pageSize = 10)
+               string? search, string? division, int page = 1, int pageSize = 10)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -34,6 +34,12 @@ public class StudentsController : ControllerBase
                 s.StudentCode.ToLower().Contains(term) ||
                 s.User.Email.Contains(term));
         }
+
+            if (!string.IsNullOrWhiteSpace(division))
+        {
+            var wanted = division.Trim();
+            query = query.Where(s => s.Division == wanted);
+        }    
 
         var total = await query.CountAsync();
 
